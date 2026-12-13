@@ -118,6 +118,41 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/import:
+    post:
+      operationId: importRecipe
+      summary: Import a recipe from a URL or pasted text
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportRequest"
+      responses:
+        "200":
+          description: Import succeeded or partially succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Import failed with unusable output
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/import/url:
     post:
       operationId: importRecipeFromUrl
@@ -606,21 +641,9 @@ components:
               type: string
               format: date-time
     RecipeFromLlmImport:
-      description: A recipe created from an LLM import, which includes additional fields related to the import process and model confidence, and narrows the sourceType and sourceRef to be specific to URL imports.
+      description: A recipe extracted from a web page or pasted text.
       allOf:
         - $ref: "#/components/schemas/BaseRecipe"
-        - type: object
-          additionalProperties: false
-          required:
-            - sourceType
-            - sourceRef
-          properties:
-            sourceType:
-              type: string
-              const: URL
-            sourceRef:
-              type: string
-              description: Original URL the recipe was imported from
         - type: object
           additionalProperties: false
           required:
@@ -639,14 +662,42 @@ components:
                 examples:
                   - Could not determine a hero image URL
               description: Non-fatal caveats discovered while extracting data.
+    ImportRequest:
+      oneOf:
+        - $ref: "#/components/schemas/ImportUrlRequest"
+        - $ref: "#/components/schemas/ImportTextRequest"
     ImportUrlRequest:
       type: object
       additionalProperties: false
       required:
         - url
+        - collectionId
       properties:
         url:
           type: string
+          pattern: '\S'
+        collectionId:
+          type: string
+          pattern: '\S'
+        prompt:
+          type:
+            - string
+            - "null"
+          maxLength: 4000
+    ImportTextRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - text
+        - collectionId
+      properties:
+        text:
+          type: string
+          maxLength: 32000
+          pattern: '\S'
+        collectionId:
+          type: string
+          pattern: '\S'
         prompt:
           type:
             - string

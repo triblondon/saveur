@@ -1,4 +1,4 @@
-/** URL recipe importer using page content and the recipe schema. */
+/** Recipe extraction from web pages and pasted text. */
 
 import { fetchRecipeMirror } from "@/lib/import/mirror";
 import { getOpenApiDereferencedSchema } from "@/lib/openapi";
@@ -150,7 +150,8 @@ function delay(ms: number): Promise<void> {
 async function requestOpenAiImport(
   apiKey: string,
   model: string,
-  prompt: string
+  prompt: string,
+  canSearch: boolean
 ): Promise<unknown> {
   // Older model overrides use the preview search tool and temperature control.
   const modelOptions = model.startsWith("gpt-6")
@@ -170,7 +171,7 @@ async function requestOpenAiImport(
           model,
           ...modelOptions,
           max_output_tokens: 4_000,
-          tool_choice: "auto",
+          ...(canSearch ? { tool_choice: "auto" } : { tools: [] }),
           input: [
             {
               role: "system",
@@ -219,11 +220,9 @@ async function requestOpenAiImport(
   throw lastError ?? new Error("OpenAI import request failed");
 }
 
-interface ExtractRecipeDraftParams {
-  url: string;
-  html: string;
+type ExtractRecipeDraftParams = ({ url: string; html: string } | { text: string }) & {
   prompt?: string | null;
-}
+};
 
 interface ExtractRecipeDraftResult {
   draft: ParsedRecipeDraft;
@@ -236,24 +235,16 @@ export async function extractRecipeDraftWithLlm(
 ): Promise<ExtractRecipeDraftResult> {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    throw new Error("OPENAI_API_KEY is required for URL imports");
+    throw new Error("OPENAI_API_KEY is required for recipe imports");
   }
 
   const model = process.env.OPENAI_IMPORT_MODEL ?? process.env.OPENAI_MODEL ?? MODEL_DEFAULT;
-  const mirror = await fetchRecipeMirror(params.url);
+  const isPage = "url" in params;
+  const mirror = isPage ? await fetchRecipeMirror(params.url) : null;
   const mirrorSnippet = mirror?.markdown ? truncate(mirror.markdown, 32_000) : null;
-  const htmlSnippet = truncate(params.html, 24_000);
 
-  const prompt = [
-    `Review the recipe at ${params.url}.`,
-    "",
-    "Read the whole method before writing. Capture ingredients and quantities from both the list and method, including measured water. Mark pantry staples and normalise units.",
-    "Plan cooking first. Use the fewest practical steps. Combine consecutive actions until the cook must wait, check a change in the food or start an independent timed activity. Keep parallel activities and their timers separate. Give each step a short title describing its outcome.",
-    "Work backwards from each addition to the pan or dish. Group ingredients added at the same moment, then decide how to prepare each group. Chop, measure and combine into one bowl per addition wherever practical, even across different techniques such as chopping vegetables and measuring spices.",
-    "Move advance work to prep. Keep cooking and time-sensitive work in cook steps. Leave single ingredients needing no preparation as raw ingredients. Review each cook step and merge preparations added together unless they need to stay separate.",
-    "Use the ingredient or preparation name verbatim in details and sourceIngredients. Bold each mention, including pantry items. Introduce each ingredient when the cook needs to gather, prepare or add it. The app inserts its quantity at first use. Omit measures from prose except for partial amounts when dividing an ingredient between uses.",
-    "",
-    "Use the source URL and extracted page content below. If the HTML is JS-heavy and sparse, use web search to read the page.",
+  const sourceContent = isPage ? [
+    "Set sourceType to URL and sourceRef to the source URL. Use the extracted page content below. If the HTML is JS-heavy and sparse, use web search to read the page.",
     mirror?.photo ? "The app has a preview image. Only supply heroPhotoUrl if the page offers a better photo of the dish. Otherwise return null without a warning." : "",
     "",
     `SOURCE_URL:\n${params.url}`,
@@ -262,14 +253,27 @@ export async function extractRecipeDraftWithLlm(
       ? `URL_MIRROR_MARKDOWN:\n${mirrorSnippet}`
       : "URL_MIRROR_MARKDOWN:\n[not available]",
     "",
-    `SOURCE_HTML_SNIPPET:\n${htmlSnippet}`,
+    `SOURCE_HTML_SNIPPET:\n${truncate(params.html, 24_000)}`
+  ].join("\n") : [
+    "Use only the pasted recipe below. Set sourceType to MANUAL, sourceRef to an empty string and heroPhotoUrl to null.",
+    `RECIPE_TEXT:\n${params.text}`
+  ].join("\n");
+
+  const prompt = [
+    "Read the whole method before writing. Capture ingredients and quantities from both the list and method, including measured water. Mark pantry staples and normalise units.",
+    "Plan cooking first. Use the fewest practical steps. Combine consecutive actions until the cook must wait, check a change in the food or start an independent timed activity. Keep parallel activities and their timers separate. Give each step a short title describing its outcome.",
+    "Work backwards from each addition to the pan or dish. Group ingredients added at the same moment, then decide how to prepare each group. Chop, measure and combine into one bowl per addition wherever practical, even across different techniques such as chopping vegetables and measuring spices.",
+    "Move advance work to prep. Keep cooking and time-sensitive work in cook steps. Leave single ingredients needing no preparation as raw ingredients. Review each cook step and merge preparations added together unless they need to stay separate.",
+    "Use the ingredient or preparation name verbatim in details and sourceIngredients. Bold each mention, including pantry items. Introduce each ingredient when the cook needs to gather, prepare or add it. The app inserts its quantity at first use. Omit measures from prose except for partial amounts when dividing an ingredient between uses.",
+    "",
+    sourceContent,
     "",
     params.prompt?.trim()
       ? `CUSTOM_IMPORT_PROMPT:\n${params.prompt.trim()}`
       : "CUSTOM_IMPORT_PROMPT:\n[none]"
   ].join("\n");
 
-  const payload = await requestOpenAiImport(apiKey, model, prompt);
+  const payload = await requestOpenAiImport(apiKey, model, prompt, isPage);
   const text = outputTextFromResponse(payload);
   const parsed = extractJsonObject(text);
   const validated = validateImportDraft(parsed);
@@ -281,6 +285,6 @@ export async function extractRecipeDraftWithLlm(
   }
 
   const draft = normalizeOutput(validated.value);
-  draft.heroPhotoUrl ??= mirror?.photo ?? null;
+  draft.heroPhotoUrl = isPage ? draft.heroPhotoUrl ?? mirror?.photo ?? null : null;
   return { draft, model };
 }

@@ -1,3 +1,5 @@
+/** Recipe import form with URL, camera and pasted text input. */
+
 "use client";
 
 import dynamic from "next/dynamic";
@@ -7,7 +9,7 @@ import { useRouter } from "next/navigation";
 import type { Result as QrResult } from "@zxing/library";
 import { BarcodeStringFormat } from "react-qr-barcode-scanner";
 import type { CollectionSummary } from "@/lib/types";
-import styles from "@/components/styles/import-url-form.module.css";
+import styles from "@/components/styles/import-recipe-form.module.css";
 
 const BarcodeScanner = dynamic(() => import("react-qr-barcode-scanner"), { ssr: false });
 
@@ -20,13 +22,15 @@ interface ImportResponse {
   adapter: string;
 }
 
-interface ImportUrlFormProps {
+interface ImportRecipeFormProps {
   collections: CollectionSummary[];
   initialCollectionId: string;
 }
 
-export function ImportUrlForm({ collections, initialCollectionId }: ImportUrlFormProps) {
+export function ImportRecipeForm({ collections, initialCollectionId }: ImportRecipeFormProps) {
   const router = useRouter();
+  const [source, setSource] = useState<"url" | "text">("url");
+  const [text, setText] = useState("");
   const [url, setUrl] = useState("");
   const [prompt, setPrompt] = useState("");
   const [collectionId, setCollectionId] = useState(initialCollectionId);
@@ -120,8 +124,17 @@ export function ImportUrlForm({ collections, initialCollectionId }: ImportUrlFor
     closeScanner();
   }
 
+  /** Submit only the selected source so switching modes keeps both drafts. */
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (source === "text" && text.length > 32000) {
+      setError("Recipe text must be 32,000 characters or fewer.");
+      return;
+    }
+    if (source === "text" && !text.trim()) {
+      setError("Paste a recipe to import.");
+      return;
+    }
     if (!collectionId) {
       setError("Select a destination collection");
       return;
@@ -131,13 +144,13 @@ export function ImportUrlForm({ collections, initialCollectionId }: ImportUrlFor
     setResult(null);
 
     try {
-      const response = await fetch("/api/import/url", {
+      const response = await fetch("/api/import", {
         method: "POST",
         headers: {
           "content-type": "application/json"
         },
         body: JSON.stringify({
-          url,
+          [source]: source === "text" ? text : url,
           prompt: prompt.trim() || null,
           collectionId
         })
@@ -165,57 +178,93 @@ export function ImportUrlForm({ collections, initialCollectionId }: ImportUrlFor
 
   return (
     <form className={`card ${styles.form}`} onSubmit={onSubmit}>
-      <label className={styles.fieldLabel} htmlFor="sourceUrl">
-        Recipe URL
-      </label>
-      <div className={styles.urlInputWrap}>
-        <input
-          className={styles.urlInput}
-          id="sourceUrl"
-          type="url"
-          value={url}
-          required
-          placeholder="https://www.example.com/cookbook/..."
-          onChange={(event) => setUrl(event.target.value)}
-        />
-        {hasCamera ? (
+      <div className={styles.sources} role="group" aria-label="Recipe source">
+        {(["url", "text"] as const).map((mode) => (
           <button
+            key={mode}
             type="button"
-            className={styles.scanButton}
-            onClick={openScanner}
-            aria-label="Scan QR code"
-            title="Scan QR code"
+            disabled={loading}
+            aria-pressed={source === mode}
+            className={source === mode ? undefined : "secondary"}
+            onClick={() => {
+              if (scannerOpen) closeScanner();
+              setScannerError(null);
+              setError(null);
+              setSource(mode);
+            }}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path fill="currentColor" d={mdiQrcodeScan} />
-            </svg>
+            {mode === "url" ? "Use URL" : "Paste recipe"}
           </button>
-        ) : null}
+        ))}
       </div>
-      {scannerOpen ? (
-        <div className={styles.scannerPanel}>
-          <div className={styles.scannerHeader}>
-            <p className={styles.scannerTitle}>Scan recipe URL QR code</p>
-            <button type="button" className={`secondary ${styles.closeScannerButton}`} onClick={closeScanner}>
-              Close
-            </button>
-          </div>
-          <div className={styles.scannerViewport}>
-            <BarcodeScanner
-              width="100%"
-              height={260}
-              facingMode="environment"
-              stopStream={stopScannerStream}
-              delay={250}
-              formats={[BarcodeStringFormat.QR_CODE]}
-              onUpdate={onScanUpdate}
-              onError={onScanError}
+      {source === "text" ? (
+        <>
+          <label className={styles.fieldLabel} htmlFor="recipeText">Recipe text</label>
+          <textarea
+            className={styles.promptField}
+            id="recipeText"
+            rows={12}
+            value={text}
+            required
+            placeholder="Paste the title, ingredients and instructions here"
+            onChange={(event) => setText(event.target.value)}
+          />
+        </>
+      ) : (
+        <>
+          <label className={styles.fieldLabel} htmlFor="sourceUrl">
+            Recipe URL
+          </label>
+          <div className={styles.urlInputWrap}>
+            <input
+              className={styles.urlInput}
+              id="sourceUrl"
+              type="url"
+              value={url}
+              required
+              placeholder="https://www.example.com/cookbook/..."
+              onChange={(event) => setUrl(event.target.value)}
             />
+            {hasCamera ? (
+              <button
+                type="button"
+                className={styles.scanButton}
+                onClick={openScanner}
+                aria-label="Scan QR code"
+                title="Scan QR code"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path fill="currentColor" d={mdiQrcodeScan} />
+                </svg>
+              </button>
+            ) : null}
           </div>
-          <p className={`muted ${styles.scannerHint}`}>Point the camera at a QR code containing a URL.</p>
-        </div>
-      ) : null}
-      {scannerError ? <p className={styles.error}>{scannerError}</p> : null}
+          {scannerOpen ? (
+            <div className={styles.scannerPanel}>
+              <div className={styles.scannerHeader}>
+                <p className={styles.scannerTitle}>Scan recipe URL QR code</p>
+                <button type="button" className={`secondary ${styles.closeScannerButton}`} onClick={closeScanner}>
+                  Close
+                </button>
+              </div>
+              <div className={styles.scannerViewport}>
+                <BarcodeScanner
+                  width="100%"
+                  height={260}
+                  facingMode="environment"
+                  stopStream={stopScannerStream}
+                  delay={250}
+                  formats={[BarcodeStringFormat.QR_CODE]}
+                  onUpdate={onScanUpdate}
+                  onError={onScanError}
+                />
+              </div>
+              <p className={`muted ${styles.scannerHint}`}>Point the camera at a QR code containing a URL.</p>
+            </div>
+          ) : null}
+          {scannerError ? <p className={styles.error}>{scannerError}</p> : null}
+        </>
+      )}
       <label className={styles.fieldLabel} htmlFor="importPrompt">
         Import prompt (optional)
       </label>

@@ -39,7 +39,7 @@ export type RecipeSummary = Pick<
   | "collectionId"
 >;
 
-export type ImportUrlRequest = components["schemas"]["ImportUrlRequest"];
+export type ImportRequest = components["schemas"]["ImportRequest"];
 export type ReimportRecipeRequest = components["schemas"]["ReimportRecipeRequest"];
 
 export type RecipeCreateInput = BaseRecipe;

@@ -43,6 +43,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import a recipe from a URL or pasted text */
+        post: operations["importRecipe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/import/url": {
         parameters: {
             query?: never;
@@ -281,19 +298,21 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        /** @description A recipe created from an LLM import, which includes additional fields related to the import process and model confidence, and narrows the sourceType and sourceRef to be specific to URL imports. */
+        /** @description A recipe extracted from a web page or pasted text. */
         RecipeFromLlmImport: components["schemas"]["BaseRecipe"] & {
-            /** @constant */
-            sourceType: "URL";
-            /** @description Original URL the recipe was imported from */
-            sourceRef: string;
-        } & {
             confidence: components["schemas"]["ImportConfidence"];
             /** @description Non-fatal caveats discovered while extracting data. */
             warnings: string[];
         };
+        ImportRequest: components["schemas"]["ImportUrlRequest"] | components["schemas"]["ImportTextRequest"];
         ImportUrlRequest: {
             url: string;
+            collectionId: string;
+            prompt?: string | null;
+        };
+        ImportTextRequest: {
+            text: string;
+            collectionId: string;
             prompt?: string | null;
         };
         ReimportRecipeRequest: {
@@ -513,6 +532,57 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    importRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Import succeeded or partially succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Import failed with unusable output */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Server error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

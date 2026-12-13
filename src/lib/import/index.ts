@@ -1,4 +1,7 @@
+/** Recipe extraction, photo storage and import history. */
+
 import path from "node:path";
+import type { ImportRequest } from "@/lib/types";
 import { extractRecipeDraftWithLlm } from "@/lib/import/llm-import";
 import { uploadObject } from "@/lib/object-storage";
 import { createImportedRecipeForUser, reimportRecipeForUser, saveSourceSnapshot } from "@/lib/store";
@@ -147,35 +150,39 @@ async function fetchHtml(url: string): Promise<string> {
   }
 }
 
-interface ImportFromUrlOptions {
-  prompt?: string | null;
-  userId: string;
-  collectionId: string;
-}
-
-export async function importRecipeFromUrl(url: string, options?: ImportFromUrlOptions): Promise<ImportResult> {
-  if (!options?.userId || !options.collectionId) {
-    throw new Error("Import requires an authenticated user and destination collection");
-  }
+/** Capture the source page and cache its photo for both imports and reimports. */
+async function importPage(url: string, prompt: string | null) {
   const html = await fetchHtml(url);
   const snapshot = await saveSourceSnapshot(url, html);
-  const prompt = options?.prompt?.trim() || null;
   const { draft, model } = await extractRecipeDraftWithLlm({ url, html, prompt });
   await persistImportedHeroPhoto({
     heroPhotoUrl: draft.heroPhotoUrl,
     storagePrefix: `photos/imports/${snapshot.id}/hero`,
     draft
   });
+  return { draft, model, snapshotId: snapshot.id, sourceUrl: url };
+}
+
+/** Import a recipe into the selected collection. */
+export async function importRecipe(input: ImportRequest, userId: string): Promise<ImportResult> {
+  const prompt = input.prompt?.trim() || null;
+  const { draft, model, snapshotId, sourceUrl } = "url" in input
+    ? await importPage(input.url.trim(), prompt)
+    : {
+        ...await extractRecipeDraftWithLlm({ text: input.text.trim(), prompt }),
+        snapshotId: null,
+        sourceUrl: ""
+      };
 
   const { recipe, importRun } = await createImportedRecipeForUser({
-    sourceUrl: url,
+    sourceUrl,
     adapterName: "llm-import",
     adapterVersion: model,
-    snapshotId: snapshot.id,
+    snapshotId,
     draft,
     importPrompt: prompt,
-    userId: options.userId,
-    collectionId: options.collectionId
+    userId,
+    collectionId: input.collectionId.trim()
   });
 
   return {
@@ -196,19 +203,8 @@ interface ReimportFromUrlOptions {
 }
 
 export async function reimportRecipeFromUrl(options: ReimportFromUrlOptions): Promise<ImportResult> {
-  const html = await fetchHtml(options.url);
-  const snapshot = await saveSourceSnapshot(options.url, html);
   const prompt = options.prompt?.trim() || null;
-  const { draft, model } = await extractRecipeDraftWithLlm({
-    url: options.url,
-    html,
-    prompt
-  });
-  await persistImportedHeroPhoto({
-    heroPhotoUrl: draft.heroPhotoUrl,
-    storagePrefix: `photos/imports/${snapshot.id}/hero`,
-    draft
-  });
+  const { draft, model, snapshotId } = await importPage(options.url, prompt);
 
   const updated = await reimportRecipeForUser({
     userId: options.userId,
@@ -216,7 +212,7 @@ export async function reimportRecipeFromUrl(options: ReimportFromUrlOptions): Pr
     sourceUrl: options.url,
     adapterName: "llm-import",
     adapterVersion: model,
-    snapshotId: snapshot.id,
+    snapshotId,
     draft,
     importPrompt: prompt
   });

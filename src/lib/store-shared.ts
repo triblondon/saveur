@@ -72,7 +72,7 @@ export function createImportRunRecord(params: {
   return {
     id: params.id,
     createdByUserId: params.createdByUserId,
-    sourceType: "URL",
+    sourceType: params.sourceUrl ? "URL" : "MANUAL",
     sourceUrl: params.sourceUrl,
     adapterName: params.adapterName,
     adapterVersion: params.adapterVersion,
@@ -104,7 +104,7 @@ export function createImportedRecipeRecord(params: {
     createdByUserId: params.createdByUserId,
     collectionId: params.collectionId,
     title: draft.title,
-    sourceType: "URL",
+    sourceType: params.sourceUrl ? "URL" : "MANUAL",
     sourceRef: params.sourceUrl,
     importPrompt: params.importPrompt,
     description: draft.description,

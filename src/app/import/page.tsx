@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { ImportUrlForm } from "@/components/ImportUrlForm";
+import { ImportRecipeForm } from "@/components/ImportRecipeForm";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { listWritableCollectionsForUser } from "@/lib/store";
 import styles from "@/app/styles/page.module.css";
@@ -21,11 +21,8 @@ export default async function ImportPage({ searchParams }: ImportPageProps) {
 
   return (
     <section className={styles.page}>
-      <h2 className={styles.heading}>Import from URL</h2>
-      <p className={`muted ${styles.description}`}>
-        LLM import supports recipe URLs from any source with schema-guided extraction.
-      </p>
-      <ImportUrlForm
+      <h2 className={styles.heading}>Import recipe</h2>
+      <ImportRecipeForm
         collections={collections}
         initialCollectionId={params.collectionId && collections.some((entry) => entry.id === params.collectionId) ? params.collectionId : collections[0]?.id ?? ""}
       />

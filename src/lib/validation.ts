@@ -3,7 +3,7 @@ import addFormats from "ajv-formats";
 import { getOpenApiDereferencedSchema } from "@/lib/openapi";
 import type {
   ImportDraft,
-  ImportUrlRequest,
+  ImportRequest,
   ReimportRecipeRequest,
   RecipeCreateInput,
   RecipeUpdateInput
@@ -65,7 +65,7 @@ export function isValidationError(error: unknown): error is ValidationError {
   return error instanceof ValidationError;
 }
 
-export const parseImportUrlRequest = createParser<ImportUrlRequest>("ImportUrlRequest");
+export const parseImportRequest = createParser<ImportRequest>("ImportRequest");
 export const parseReimportRecipeRequest = createParser<ReimportRecipeRequest>("ReimportRecipeRequest");
 export const parseRecipeCreateInput = createParser<RecipeCreateInput>("BaseRecipe");
 export const parseRecipeUpdateInput = createParser<RecipeUpdateInput>("BaseRecipe");

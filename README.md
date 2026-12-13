@@ -1,11 +1,11 @@
 # Saveur
 
-Saveur is a mobile-first recipe app for importing recipes from web pages and cooking from a clean, distraction-free view.
+Saveur is a mobile-first recipe app for importing recipes from web pages or pasted text and cooking from a clean, distraction-free view.
 
 ## Highlights
 
 - Next.js + TypeScript app (App Router)
-- LLM-driven URL import pipeline for all sources
+- Import recipes from URLs or pasted text
 - Structured import output validated with OpenAPI-derived JSON Schema
 - Manual create/edit and full recipe CRUD
 - Hero photo upload + display
@@ -16,10 +16,11 @@ Saveur is a mobile-first recipe app for importing recipes from web pages and coo
 
 ## Import approach
 
-`POST /api/import/url` performs one OpenAI Responses API call that:
-1. Reviews the source URL content (including mirror markdown + HTML snippet context)
-2. Produces strict JSON output matching `RecipeFromLlmImport`
-3. Returns recipe metadata, ingredients, prep tasks, cook steps, confidence, and warnings
+`POST /api/import` accepts a destination `collectionId`, an optional `prompt` and either a `url` or `text`.
+Both routes use OpenAI to extract a recipe matching `RecipeFromLlmImport`.
+
+URL imports use page HTML, mirror markdown and web search. Pasted recipes can contain up to 32,000 characters.
+The app saves them as manual recipes without a source snapshot or web search.
 
 The import schema is sourced from `openapi/openapi.yaml` and resolved at runtime.
 

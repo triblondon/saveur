@@ -3,6 +3,12 @@
   gap: var(--space-3);
 }
 
+.sources {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
 .urlInputWrap {
   position: relative;
 }
