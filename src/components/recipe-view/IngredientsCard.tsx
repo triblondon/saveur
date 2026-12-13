@@ -1,5 +1,6 @@
 /** Shopping checklist and serving controls. */
 
+import { mdiMinus, mdiPlus } from "@mdi/js";
 import type { Ingredient } from "@/lib/types";
 import styles from "@/components/styles/recipe-view.module.css";
 
@@ -40,9 +41,17 @@ export function IngredientsCard(props: IngredientsCardProps) {
       <div className={styles.ingredientsHeader}>
         <h3 className={styles.ingredientsTitle}>Ingredients</h3>
         <div className={styles.counter}>
-          <button aria-label="Fewer servings" disabled={servings <= 1} onClick={() => onServingsChange(servings - 1)}>−</button>
+          <button aria-label="Fewer servings" disabled={servings <= 1} onClick={() => onServingsChange(servings - 1)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d={mdiMinus} />
+            </svg>
+          </button>
           <output>Serves {servings}</output>
-          <button aria-label="More servings" disabled={servings >= maxServings} onClick={() => onServingsChange(servings + 1)}>+</button>
+          <button aria-label="More servings" disabled={servings >= maxServings} onClick={() => onServingsChange(servings + 1)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d={mdiPlus} />
+            </svg>
+          </button>
         </div>
       </div>
       {mainIngredients.length > 0 ? (
@@ -67,7 +76,7 @@ export function IngredientsCard(props: IngredientsCardProps) {
           </tbody>
         </table>
       ) : null}
-      {mainIngredients.length + pantryIngredients.length === 0 ? <p className="muted">No matching ingredients.</p> : null}
+      {mainIngredients.length + pantryIngredients.length === 0 ? <p className="muted">No ingredients listed.</p> : null}
       {pantryIngredients.length > 0 ? (
         <p className={`muted ${styles.pantryLine}`}>
           <span className="eyebrow">From the pantry</span> {pantryIngredients.map(({ ingredient }) => ingredient.name).join(", ")}

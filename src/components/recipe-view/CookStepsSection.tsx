@@ -9,7 +9,7 @@ import { getIngredientPattern, StepText } from "./StepText";
 import styles from "@/components/styles/recipe-view.module.css";
 
 type Timer = { endAt: number } | { paused: number };
-type MethodProps = Pick<Recipe, "ingredients" | "prepTasks" | "cookSteps"> & { query: string };
+type MethodProps = Pick<Recipe, "ingredients" | "prepTasks" | "cookSteps">;
 
 /** Use a deadline so the clock catches up after the device sleeps. */
 function getTimerInfo(timer: Timer | undefined, duration: number, now: number): StepTimerInfo {
@@ -19,8 +19,8 @@ function getTimerInfo(timer: Timer | undefined, duration: number, now: number): 
   return { status: remainingSeconds ? "running" : "done", remainingSeconds };
 }
 
-/** Keep timers mounted across tab switches and searches. */
-export function CookStepsSection({ ingredients, prepTasks, cookSteps, query }: MethodProps) {
+/** Keep timers mounted across tab switches. */
+export function CookStepsSection({ ingredients, prepTasks, cookSteps }: MethodProps) {
   const [isCooking, setCooking] = useState(!prepTasks.length);
   const [timers, setTimers] = useState<Record<number, Timer>>({});
   const [now, setNow] = useState(0);
@@ -71,23 +71,18 @@ export function CookStepsSection({ ingredients, prepTasks, cookSteps, query }: M
       window.removeEventListener("scroll", measure);
       window.removeEventListener("resize", measure);
     };
-  }, [hasRunningTimer, timers, isCooking, query, cookSteps]);
+  }, [hasRunningTimer, timers, isCooking, cookSteps]);
 
-  // Wait for tab and search changes to reveal the target before scrolling.
+  // Wait for the tab change to reveal the target before scrolling.
   useEffect(() => {
-    if (target === null || query || !isCooking) return;
+    if (target === null || !isCooking) return;
     controls.current[target]?.scrollIntoView({ block: "center" });
     setTarget(null);
-  }, [target, query, isCooking]);
+  }, [target, isCooking]);
 
   /** Return to the running timer from its shortcut. */
   function revealStep(index: number) {
     setCooking(true);
-    if (query) {
-      const url = new URL(window.location.href);
-      url.searchParams.delete("find");
-      window.history.replaceState(null, "", url);
-    }
     setTarget(index);
   }
 
@@ -134,22 +129,20 @@ export function CookStepsSection({ ingredients, prepTasks, cookSteps, query }: M
       <div className={styles.ingredientsHeader}>
         <div className={styles.tabs}>
           {phases.map(phase => (
-            <button key={phase.label} aria-pressed={Boolean(query) || phase.cooking === isCooking}
-              disabled={Boolean(query)} onClick={() => setCooking(phase.cooking)}>
+            <button key={phase.label} aria-pressed={phase.cooking === isCooking} onClick={() => setCooking(phase.cooking)}>
               {phase.label}
             </button>
           ))}
         </div>
-        <span className="eyebrow">{query ? "Matches" : `${count} ${count === 1 ? "step" : "steps"}`}</span>
+        <span className="eyebrow">{count} {count === 1 ? "step" : "steps"}</span>
       </div>
       {phases.map(({ label, steps, cooking }) => (
-        <ol key={label} aria-label={label} className={styles.steps} hidden={!query && cooking !== isCooking}>
+        <ol key={label} aria-label={label} className={styles.steps} hidden={cooking !== isCooking}>
           {steps.map((step, index) => {
             const title = "instruction" in step ? step.instruction : step.preparationName;
             const duration = "timerSeconds" in step ? step.timerSeconds : null;
-            const matches = [title, step.detail].some(text => text?.toLowerCase().includes(query));
             return (
-              <li key={index} hidden={!matches}>
+              <li key={index}>
                 <span className={styles.number} aria-hidden="true">{index + 1}</span>
                 <div>
                   <div className={styles.stepHeading}>
@@ -172,8 +165,7 @@ export function CookStepsSection({ ingredients, prepTasks, cookSteps, query }: M
           })}
         </ol>
       ))}
-      {query && <p className={styles.noMatches}>No matching steps.</p>}
-      {!query && phases.length > 1 && (
+      {phases.length > 1 && (
         <button className={styles.next} onClick={() => {
           setCooking(!isCooking);
           method.current?.scrollIntoView({ block: "start" });

@@ -2,7 +2,6 @@
 
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { Recipe } from "@/lib/types";
 import { getRecipeInstructions, getIngredientQuantity } from "@/lib/scaling";
@@ -33,7 +32,6 @@ interface RecipeViewProps {
 
 /** Render the recipe at the selected serving count. */
 export function RecipeView({ recipe, latestImportWarnings, collection, canEdit }: RecipeViewProps) {
-  const query = useSearchParams().get("find")?.trim().toLowerCase() ?? "";
   const [servings, setServings] = useState<number>(recipe.servingCount ?? 2);
   const [checkedIngredientKeys, setCheckedIngredientKeys] = useState<string[]>([]);
   const { prepTasks, cookSteps } = useMemo(
@@ -93,9 +91,8 @@ export function RecipeView({ recipe, latestImportWarnings, collection, canEdit }
     clearShoppingChecklist(recipe.id);
   }
 
-  const filtered = ingredientsWithQuantity.filter(({ ingredient }) => ingredient.name.toLowerCase().includes(query));
-  const mainIngredients = filtered.filter(({ ingredient }) => !ingredient.isPantryItem);
-  const pantryIngredients = filtered.filter(({ ingredient }) => ingredient.isPantryItem);
+  const mainIngredients = ingredientsWithQuantity.filter(({ ingredient }) => !ingredient.isPantryItem);
+  const pantryIngredients = ingredientsWithQuantity.filter(({ ingredient }) => ingredient.isPantryItem);
 
   const sourceLabel = useMemo(() => {
     if (recipe.sourceType !== "URL") {
@@ -153,7 +150,6 @@ export function RecipeView({ recipe, latestImportWarnings, collection, canEdit }
           prepTasks={prepTasks}
           cookSteps={cookSteps}
           ingredients={recipe.ingredients}
-          query={query}
         />
       </div>
       <RecipeActionsCard

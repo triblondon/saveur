@@ -45,7 +45,8 @@
   color: var(--accent);
   padding: 0;
 }
-.counter button { width: 34px; height: 36px; font-size: 1.3rem; }
+.counter button { display: grid; place-items: center; width: 34px; height: 36px; }
+.counter output { text-box: trim-both cap alphabetic; }
 .counter button:hover { background: var(--surface-muted); }
 .ingredientsTable { border-collapse: collapse; width: 100%; font-size: .95rem; }
 .ingredientNameCell, .ingredientQtyCell { padding: 0; border-bottom: 1px solid var(--border-subtle); }
@@ -66,7 +67,6 @@
   text-underline-offset: 7px;
   text-decoration-thickness: 2px;
 }
-.tabs button:disabled { opacity: 1; cursor: default; }
 .steps { margin: 0; padding: 0; list-style: none; }
 .steps > li {
   display: grid;
@@ -76,7 +76,9 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 .number {
-  font: italic 1.25rem var(--font-heading);
+  /* Georgia's old-style digits descend below the baseline. */
+  font: italic 1.25rem/1 "Times New Roman", serif;
+  font-variant-numeric: lining-nums tabular-nums;
   color: var(--accent);
   border-radius: 50%;
   width: 34px;
@@ -90,7 +92,6 @@
 .stepDetail { margin-top: 6px; line-height: 1.55; }
 .stepDetail p + p { margin-top: 8px; }
 .stepDetail strong, .stepDetail span, .stepHeading h4 span { color: var(--accent); }
-.method:has(.steps > li:not([hidden])) .noMatches { display: none; }
 .next { display: block; margin: 20px 0 0 auto; }
 
 .dock {

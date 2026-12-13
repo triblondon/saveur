@@ -480,10 +480,10 @@ export async function listRecipeSummariesPublic(query?: string): Promise<RecipeS
 }
 
 /** Group accessible recipes before applying the home page preview limit. */
-export async function getHomeRecipes(userId: string, query: string) {
+export async function getHomeRecipes(userId: string) {
   const [collections, recipes] = await Promise.all([
     listCollectionsForUser(userId),
-    backend.listRecipeSummaries(query)
+    backend.listRecipeSummaries()
   ]);
   const byCollection = new Map<string, RecipeSummary[]>();
   for (const recipe of recipes) {
@@ -495,7 +495,6 @@ export async function getHomeRecipes(userId: string, query: string) {
 
   const rank = { OWNER: 0, COLLABORATOR: 1, VIEWER: 2 };
   return collections
-    .filter(collection => !query || byCollection.has(collection.id))
     .sort((a, b) => rank[a.role] - rank[b.role] || b.updatedAt.localeCompare(a.updatedAt))
     .map(({ id, name, role, recipeCount }) => ({
       collection: { id, name, role, recipeCount },

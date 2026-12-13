@@ -44,8 +44,6 @@ export function SiteHeader({ user }: SiteHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const isRecipe = /^\/recipes\/[^/]+$/.test(pathname);
-  const searchLabel = isRecipe ? "Find in recipe" : "Search recipes";
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -104,31 +102,17 @@ export function SiteHeader({ user }: SiteHeaderProps) {
             ))}
           </nav>
 
-          <form
-            role="search"
-            className={styles.search}
-            action={pathname === "/" ? "/" : "/recipes"}
-            onSubmit={isRecipe ? event => event.preventDefault() : undefined}
-          >
+          <form role="search" className={styles.search} action="/recipes">
             <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="currentColor" d={mdiMagnify} />
             </svg>
             <input
-              key={isRecipe ? pathname : pathname + params.toString()}
+              key={pathname + params.toString()}
               type="search"
               name="q"
-              aria-label={searchLabel}
-              placeholder={searchLabel}
-              value={isRecipe ? params.get("find") ?? "" : undefined}
-              defaultValue={isRecipe ? undefined : params.get("q") ?? ""}
-              onChange={event => {
-                if (!isRecipe) return;
-                const url = new URL(window.location.href);
-                const value = event.target.value;
-                if (value) url.searchParams.set("find", value);
-                else url.searchParams.delete("find");
-                window.history.replaceState(null, "", url);
-              }}
+              aria-label="Search recipes"
+              placeholder="Search recipes"
+              defaultValue={params.get("q") ?? ""}
             />
           </form>
           <div className={styles.headerRight}>
