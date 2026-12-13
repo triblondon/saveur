@@ -27,16 +27,16 @@ function getInlineQuantity(ingredient: Ingredient, base: number | null, servings
   return value + " " + unit.toLowerCase();
 }
 
-/** Add quantities to raw ingredient mentions without changing the saved instructions. */
+/** Show each amount at first use, working through prep before cooking. */
 export function getRecipeInstructions(recipe: BaseRecipe, servings: number) {
-  const quantities = new Map(recipe.ingredients.map(ingredient => {
+  const remaining = new Map(recipe.ingredients.map(ingredient => {
     const amount = getInlineQuantity(ingredient, recipe.servingCount, servings);
     const changesCount = ingredient.unit === "UNIT" && amount !== String(ingredient.quantityValue);
     return [ingredient.name.toLowerCase(), { amount, changesCount }];
   }));
 
   // Match longer names first so a prepared ingredient such as onion sauce hides onion.
-  const names = [...quantities.keys(), ...recipe.prepTasks.map(task => task.preparationName)]
+  const names = [...remaining.keys(), ...recipe.prepTasks.map(task => task.preparationName)]
     .filter(Boolean)
     .sort((a, b) => b.length - a.length)
     .map(name => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -51,12 +51,16 @@ export function getRecipeInstructions(recipe: BaseRecipe, servings: number) {
     const sources = new Set(references.map(name => name.toLowerCase()));
     return text.replace(mentions, (match, bold: string | undefined, name: string, offset: number) => {
       const key = name.toLowerCase();
-      const quantity = quantities.get(key);
+      const quantity = remaining.get(key);
       if (!quantity?.amount || (sources.size && !sources.has(key))) return match;
 
-      // Older imports and manual recipes may already specify a measure or a portion.
+      // Skip Markdown link destinations.
       const before = text.slice(0, offset);
       if (/\]\([^)]*$/.test(before)) return match;
+
+      // Older imports and manual recipes may already specify a measure or a portion.
+      remaining.delete(key);
+      if (/\d\s*[a-z]+\s+of\s+[a-z-]+\s+$/i.test(before)) return match;
       if (/(?:[\d¼½¾](?:\s*[a-z]+)?|\b(?:half|remaining|rest|more|some|of|extra|reserved))\s+$/i.test(before)) {
         return match;
       }
@@ -73,10 +77,12 @@ export function getRecipeInstructions(recipe: BaseRecipe, servings: number) {
       ...task,
       detail: task.detail && formatText(task.detail, task.sourceIngredients)
     })),
+
+    // Prefer the action in the detail, falling back to the heading for brief steps.
     cookSteps: recipe.cookSteps.map(step => ({
       ...step,
-      instruction: formatText(step.instruction, step.sourceIngredients, true),
-      detail: step.detail && formatText(step.detail, step.sourceIngredients)
+      detail: step.detail && formatText(step.detail, step.sourceIngredients),
+      instruction: formatText(step.instruction, step.sourceIngredients, true)
     }))
   };
 }

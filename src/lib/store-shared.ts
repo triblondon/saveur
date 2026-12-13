@@ -143,7 +143,7 @@ export function updateRecipeFromDraft(
     tags: normalizeTags(draft.tags),
     timeRequiredMinutes: draft.timeRequiredMinutes,
     servingCount: draft.servingCount,
-    heroPhotoUrl: draft.heroPhotoUrl,
+    heroPhotoUrl: draft.heroPhotoUrl ?? existing.heroPhotoUrl,
     importRunId: params.importRunId,
     ingredients: draft.ingredients.map(normalizeIngredientData),
     prepTasks: draft.prepTasks.map(normalizePrepTaskData),

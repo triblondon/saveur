@@ -1,5 +1,6 @@
 /** URL recipe importer using page content and the recipe schema. */
 
+import { fetchRecipeMirror } from "@/lib/import/mirror";
 import { getOpenApiDereferencedSchema } from "@/lib/openapi";
 import { parseDurationSeconds } from "@/lib/parse/duration";
 import { normalizeParsedRecipeDraft } from "@/lib/recipe-domain";
@@ -18,47 +19,6 @@ function truncate(text: string, maxChars: number): string {
   }
 
   return `${text.slice(0, maxChars)}\n\n[truncated ${text.length - maxChars} chars]`;
-}
-
-async function fetchUrlMirrorMarkdown(url: string): Promise<string | null> {
-  const sourceUrl = (() => {
-    try {
-      return new URL(url);
-    } catch {
-      return new URL(`https://${url}`);
-    }
-  })();
-  const endpoint = `https://r.jina.ai/${sourceUrl.toString()}`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20_000);
-
-  try {
-    const response = await fetch(endpoint, {
-      signal: controller.signal,
-      headers: {
-        "user-agent": "SaveurBot/0.1 (+https://example.local)"
-      }
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const text = await response.text();
-    if (!text.trim()) {
-      return null;
-    }
-
-    const marker = "Markdown Content:";
-    const markerIndex = text.indexOf(marker);
-    const markdown = markerIndex >= 0 ? text.slice(markerIndex + marker.length) : text;
-
-    return markdown.trim() || null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
 }
 
 function outputTextFromResponse(payload: unknown): string {
@@ -136,12 +96,10 @@ function extractJsonObject(text: string): unknown {
 }
 
 function normalizeOutput(output: ImportDraft): ParsedRecipeDraft {
-  const photoUrl =
-    output.heroPhotoUrl?.replace(/(https:\/\/.*?.gousto.co.uk\/.*?)\-x\d+(\.jpg)/, "$1-x1000$2") || null;
   const parsed: ParsedRecipeDraft = {
     title: output.title.trim(),
     description: output.description ? output.description.trim() : null,
-    heroPhotoUrl: photoUrl,
+    heroPhotoUrl: output.heroPhotoUrl,
     servingCount: output.servingCount,
     timeRequiredMinutes: output.timeRequiredMinutes,
     tags: output.tags,
@@ -282,8 +240,8 @@ export async function extractRecipeDraftWithLlm(
   }
 
   const model = process.env.OPENAI_IMPORT_MODEL ?? process.env.OPENAI_MODEL ?? MODEL_DEFAULT;
-  const mirrorMarkdown = await fetchUrlMirrorMarkdown(params.url);
-  const mirrorSnippet = mirrorMarkdown ? truncate(mirrorMarkdown, 32_000) : null;
+  const mirror = await fetchRecipeMirror(params.url);
+  const mirrorSnippet = mirror?.markdown ? truncate(mirror.markdown, 32_000) : null;
   const htmlSnippet = truncate(params.html, 24_000);
 
   const prompt = [
@@ -293,10 +251,10 @@ export async function extractRecipeDraftWithLlm(
     "Plan cooking first. Use the fewest practical steps. Combine consecutive actions until the cook must wait, check a change in the food or start an independent timed activity. Keep parallel activities and their timers separate. Give each step a short title describing its outcome.",
     "Work backwards from each addition to the pan or dish. Group ingredients added at the same moment, then decide how to prepare each group. Chop, measure and combine into one bowl per addition wherever practical, even across different techniques such as chopping vegetables and measuring spices.",
     "Move advance work to prep. Keep cooking and time-sensitive work in cook steps. Leave single ingredients needing no preparation as raw ingredients. Review each cook step and merge preparations added together unless they need to stay separate.",
-    "Use the ingredient or preparation name verbatim in details and sourceIngredients. Bold each mention, including pantry items. The app inserts quantities, so omit them from prose except for partial amounts when an ingredient is divided between uses.",
+    "Use the ingredient or preparation name verbatim in details and sourceIngredients. Bold each mention, including pantry items. Introduce each ingredient when the cook needs to gather, prepare or add it. The app inserts its quantity at first use. Omit measures from prose except for partial amounts when dividing an ingredient between uses.",
     "",
     "Use the source URL and extracted page content below. If the HTML is JS-heavy and sparse, use web search to read the page.",
-    "",
+    mirror?.photo ? "The app has a preview image. Only supply heroPhotoUrl if the page offers a better photo of the dish. Otherwise return null without a warning." : "",
     "",
     `SOURCE_URL:\n${params.url}`,
     "",
@@ -322,8 +280,7 @@ export async function extractRecipeDraftWithLlm(
     throw new Error(`LLM import output validation failed: ${path} ${issue?.message ?? "invalid"}`);
   }
 
-  return {
-    draft: normalizeOutput(validated.value),
-    model
-  };
+  const draft = normalizeOutput(validated.value);
+  draft.heroPhotoUrl ??= mirror?.photo ?? null;
+  return { draft, model };
 }

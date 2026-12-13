@@ -31,10 +31,11 @@ test("prep mentions scale from the original ingredients on every serving change"
     "Dissolve **1 beef stock cube** in **300ml hot water**.");
 });
 
-test("cook instructions include repeated raw ingredients and leave prepared names alone", () => {
+// The formatter added the full amount even after the ingredient was in the pan.
+test("cook instructions show amounts at first use and leave prepared names alone", () => {
   const [step] = getRecipeInstructions(recipe, 4).cookSteps;
-  assert.equal(step.instruction, "Heat oil (1 tbsp)");
-  assert.equal(step.detail, "Heat **1 tbsp oil**. Add stock and 2 tbsp water. Heat 1 tbsp oil again. Stir in more water.");
+  assert.equal(step.instruction, "Heat oil");
+  assert.equal(step.detail, "Heat **1 tbsp oil**. Add stock and 2 tbsp water. Heat oil again. Stir in more water.");
 });
 
 test("existing amounts, split portions and unrelated words are left alone", () => {
@@ -49,4 +50,29 @@ test("longer names win over raw ingredients inside them even without references"
   const cookSteps = [{ instruction: "Combine", detail, sourceIngredients: [] }];
   assert.equal(getRecipeInstructions({ ...recipe, prepTasks, cookSteps }, 4).cookSteps[0].detail,
     "Add oil dressing, **300ml hot water** and [1 tbsp oil](/oil).");
+});
+
+// Repeated references used to reintroduce quantities in doneness checks and serving steps.
+test("a new ingredient still gets its amount alongside food already cooking", () => {
+  const ingredients = [
+    { name: "Rice", quantityValue: 100, unit: "GRAM" },
+    { name: "Fish", quantityValue: 200, unit: "GRAM" }
+  ];
+  const cookSteps = [
+    { instruction: "Add rice", detail: null, sourceIngredients: ["Rice"] },
+    { instruction: "Steam fish", detail: "Once **rice** is cooked, lay **fish** over the **rice**.", sourceIngredients: ["Rice", "Fish"] },
+    { instruction: "Flake fish", detail: "Flake **fish** and fluff **rice**.", sourceIngredients: [] }
+  ];
+  const steps = getRecipeInstructions({ ...recipe, ingredients, cookSteps }, 8).cookSteps;
+  assert.equal(steps[0].instruction, "Add rice (200g)");
+  assert.equal(steps[1].detail, "Once **rice** is cooked, lay **400g fish** over the **rice**.");
+  assert.deepEqual(steps[2], cookSteps[2]);
+});
+
+// The amount measured for prep also appeared in unrelated cooking water.
+test("explicit measures in prep count as a use", () => {
+  const prepTasks = [{ preparationName: "Jug", sourceIngredients: ["Water"], detail: "Measure 2 tbsp of cold **water**." }];
+  const cookSteps = [{ instruction: "Cool", detail: "Cool in running **water**.", sourceIngredients: ["Water"] }];
+  const result = getRecipeInstructions({ ...recipe, prepTasks, cookSteps }, 4);
+  assert.deepEqual(result, { prepTasks, cookSteps });
 });
