@@ -11,7 +11,9 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.mjs"
+    "test": "node --import tsx --test tests/*.test.mjs",
+    "predev": "node --import tsx scripts/generate-launch-images.mjs",
+    "prebuild": "node --import tsx scripts/generate-launch-images.mjs"
   },
   "engines": {
     "node": ">=20.17.0"
@@ -40,6 +42,7 @@
     "eslint": "9.22.0",
     "eslint-config-next": "15.5.9",
     "openapi-typescript": "^7.13.0",
+    "sharp": "^0.34.5",
     "tsx": "^4.23.16",
     "typescript": "5.8.2"
   }

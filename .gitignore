@@ -10,3 +10,4 @@ data/*
 !data/snapshots/
 data/snapshots/*
 !data/snapshots/.gitkeep
+/public/launch/
