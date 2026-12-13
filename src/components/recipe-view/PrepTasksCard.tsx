@@ -13,7 +13,7 @@ export function PrepTasksCard({ prepTasks }: PrepTasksCardProps) {
 
   return (
     <article className="card">
-      <h3 className={styles.prepTitle}>Prep tasks</h3>
+      <h3 className={styles.prepTitle}>Prepare</h3>
       <ol className={styles.prepList}>
         {prepTasks.map((task, index) => (
           <li key={`${index}-${task.preparationName}`} className={styles.prepItem}>

@@ -327,27 +327,20 @@ button.inlineLink:focus-visible {
 }
 
 .cookItem {
+  display: flow-root list-item;
   margin-bottom: var(--space-4);
 }
 
-.cookHeader {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: 7px;
-}
-
 .stepTitle {
+  display: block;
+  margin-bottom: 7px;
   font-weight: 700;
-  flex: 1;
-  min-width: 0;
   line-height: 1.28;
 }
 
 .stepTimer {
-  flex: 0 0 auto;
-  align-self: flex-start;
+  float: right;
+  margin-left: var(--space-3);
 }
 
 .stickyContainerTop,

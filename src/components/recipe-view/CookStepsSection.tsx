@@ -1,3 +1,5 @@
+/** Cooking instructions with independent timers and shortcuts to timers outside the viewport. */
+
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -200,7 +202,10 @@ export function CookStepsSection({ cookSteps }: CookStepsSectionProps) {
     };
   }, [recomputeOffscreen, runningStepIds.length]);
 
+  /** Start or resume using the same clock reading for the deadline and first display. */
   function startTimer(stepId: string, durationSeconds: number) {
+    const startedAt = Date.now();
+    setNow(startedAt);
     setTimerStates((previous) => {
       const pausedRemaining = previous[stepId]?.pausedRemaining;
       const startFrom = pausedRemaining && pausedRemaining > 0 ? pausedRemaining : durationSeconds;
@@ -208,7 +213,7 @@ export function CookStepsSection({ cookSteps }: CookStepsSectionProps) {
       return {
         ...previous,
         [stepId]: {
-          endAt: Date.now() + startFrom * 1000,
+          endAt: startedAt + startFrom * 1000,
           pausedRemaining: null
         }
       };
@@ -288,7 +293,7 @@ export function CookStepsSection({ cookSteps }: CookStepsSectionProps) {
   return (
     <>
       <article className="card">
-        <h3 className={styles.cookTitle}>Cook steps</h3>
+        <h3 className={styles.cookTitle}>Cook</h3>
         <ol className={styles.cookList}>
           {cookSteps.map((step, index) => {
             const stepKey = String(index);
@@ -310,24 +315,22 @@ export function CookStepsSection({ cookSteps }: CookStepsSectionProps) {
                 }}
                 className={styles.cookItem}
               >
-                <div className={styles.cookHeader}>
-                  <strong className={styles.stepTitle}>{step.instruction}</strong>
-                  {timerInfo ? (
-                    <StepTimer
-                      instruction={step.instruction}
-                      timerInfo={timerInfo}
-                      className={styles.stepTimer}
-                      isHovered={isHovered}
-                      onMouseEnter={() => setHoveredTimerStepId(stepKey)}
-                      onMouseLeave={() =>
-                        setHoveredTimerStepId((previous) => (previous === stepKey ? null : previous))
-                      }
-                      onStart={() => startTimer(stepKey, step.timerSeconds!)}
-                      onPause={() => pauseTimer(stepKey)}
-                      onCancel={() => cancelTimer(stepKey)}
-                    />
-                  ) : null}
-                </div>
+                {timerInfo ? (
+                  <StepTimer
+                    instruction={step.instruction}
+                    timerInfo={timerInfo}
+                    className={styles.stepTimer}
+                    isHovered={isHovered}
+                    onMouseEnter={() => setHoveredTimerStepId(stepKey)}
+                    onMouseLeave={() =>
+                      setHoveredTimerStepId((previous) => (previous === stepKey ? null : previous))
+                    }
+                    onStart={() => startTimer(stepKey, timerInfo.durationSeconds)}
+                    onPause={() => pauseTimer(stepKey)}
+                    onCancel={() => cancelTimer(stepKey)}
+                  />
+                ) : null}
+                <strong className={styles.stepTitle}>{step.instruction}</strong>
                 {step.detail ? (
                   <div className={styles.stepDetail}>
                     <ReactMarkdown>{step.detail}</ReactMarkdown>
