@@ -14,7 +14,7 @@
 
 .heading {
   margin: 0;
-  font-size: clamp(1.25rem, 2.8vw, 1.6rem);
+  font-size: clamp(2rem, 4vw, 3.3rem);
 }
 
 .toggleButton {

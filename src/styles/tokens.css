@@ -1,23 +1,23 @@
 :root {
   color-scheme: light;
 
-  --bg: #f8f3e7;
-  --bg-elevated: #fffaf0;
-  --surface: #fffefb;
-  --surface-muted: #f2ebdc;
-  --surface-strong: #e9decb;
+  --bg: #fff9ee;
+  --bg-elevated: #fff9ee;
+  --surface: #fffdf8;
+  --surface-muted: #f9ebdb;
+  --surface-strong: #f5decb;
 
-  --text-primary: #1f1a13;
-  --text-secondary: #5f5447;
-  --text-tertiary: #817463;
+  --text-primary: #301914;
+  --text-secondary: #674d42;
+  --text-tertiary: #775e56;
 
-  --border-subtle: #e6d8bf;
-  --border-strong: #d5c19a;
-  --ring: rgba(165, 126, 37, 0.24);
+  --border-subtle: #ddcdbf;
+  --border-strong: #b9927e;
+  --ring: rgba(183, 45, 20, 0.24);
 
-  --accent: #b3822f;
-  --accent-strong: #8f6420;
-  --accent-soft: #f6ecd7;
+  --accent: #b72d14;
+  --accent-strong: #94230f;
+  --accent-soft: #fbe2d4;
 
   --danger: #b42318;
   --danger-soft: #fef3f2;
@@ -25,9 +25,9 @@
   --shadow-sm: 0 1px 2px rgba(69, 45, 9, 0.08);
   --shadow-md: 0 10px 34px rgba(69, 45, 9, 0.1);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
   --radius-pill: 999px;
 
   --space-1: 4px;
@@ -39,8 +39,8 @@
   --space-7: 28px;
   --space-8: 32px;
 
-  --font-sans: "Soehne", "Söhne", "SF Pro Text", "Segoe UI", "Helvetica Neue", sans-serif;
-  --font-heading: "Oswald", "Arial Narrow", "Segoe UI", sans-serif;
+  --font-sans: "Helvetica Neue", Arial, sans-serif;
+  --font-heading: Georgia, "Times New Roman", serif;
 
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;

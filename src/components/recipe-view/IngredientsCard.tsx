@@ -1,3 +1,5 @@
+/** Shopping checklist and serving controls. */
+
 import type { Ingredient } from "@/lib/types";
 import styles from "@/components/styles/recipe-view.module.css";
 
@@ -11,7 +13,7 @@ interface IngredientsCardProps {
   mainIngredients: IngredientRow[];
   pantryIngredients: IngredientRow[];
   servings: number;
-  servingsOptions: number[];
+  maxServings: number;
   onServingsChange: (next: number) => void;
   checkedIngredientKeys: Set<string>;
   onToggleIngredient: (checkKey: string, checked: boolean) => void;
@@ -19,12 +21,13 @@ interface IngredientsCardProps {
   onClearShoppingChecks: () => void;
 }
 
+/** Keep pantry items separate from the shopping list. */
 export function IngredientsCard(props: IngredientsCardProps) {
   const {
     mainIngredients,
     pantryIngredients,
     servings,
-    servingsOptions,
+    maxServings,
     onServingsChange,
     checkedIngredientKeys,
     onToggleIngredient,
@@ -33,19 +36,14 @@ export function IngredientsCard(props: IngredientsCardProps) {
   } = props;
 
   return (
-    <article className="card">
+    <aside>
       <div className={styles.ingredientsHeader}>
         <h3 className={styles.ingredientsTitle}>Ingredients</h3>
-        <label className={styles.ingredientsServingsControl}>
-          <span className={`muted ${styles.ingredientsServingsLabel}`}>Servings</span>
-          <select value={String(servings)} onChange={(event) => onServingsChange(Number(event.target.value))}>
-            {servingsOptions.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className={styles.counter}>
+          <button aria-label="Fewer servings" disabled={servings <= 1} onClick={() => onServingsChange(servings - 1)}>−</button>
+          <output>Serves {servings}</output>
+          <button aria-label="More servings" disabled={servings >= maxServings} onClick={() => onServingsChange(servings + 1)}>+</button>
+        </div>
       </div>
       {mainIngredients.length > 0 ? (
         <table className={styles.ingredientsTable}>
@@ -69,21 +67,20 @@ export function IngredientsCard(props: IngredientsCardProps) {
           </tbody>
         </table>
       ) : null}
-      {mainIngredients.length === 0 ? <p className="muted">All ingredients are pantry items.</p> : null}
+      {mainIngredients.length + pantryIngredients.length === 0 ? <p className="muted">No matching ingredients.</p> : null}
       {pantryIngredients.length > 0 ? (
         <p className={`muted ${styles.pantryLine}`}>
-          You also need: {pantryIngredients.map(({ ingredient }) => ingredient.name).join(", ")}
+          <span className="eyebrow">From the pantry</span> {pantryIngredients.map(({ ingredient }) => ingredient.name).join(", ")}
         </p>
       ) : null}
       {showShoppingNote ? (
         <p className={`muted ${styles.shoppingNotice}`}>
-          Shopping checkmarks are cleared after a week. [
+          Shopping checkmarks are cleared after a week.{" "}
           <button type="button" className={styles.inlineLink} onClick={onClearShoppingChecks}>
             Clear now
           </button>
-          ]
         </p>
       ) : null}
-    </article>
+    </aside>
   );
 }

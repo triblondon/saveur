@@ -14,7 +14,7 @@ export default async function AuthPage() {
   return (
     <section className={homeStyles.loggedOutShell}>
       <div className={styles.authStack}>
-        <AppLogo iconSize={58} textClassName={homeStyles.loggedOutWordmark} />
+        <AppLogo className={homeStyles.loggedOutWordmark} />
         <AuthForm />
       </div>
     </section>

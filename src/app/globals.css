@@ -11,7 +11,7 @@ body {
 }
 
 body {
-  background: linear-gradient(180deg, #fbf6eb 0%, var(--bg) 100%);
+  background: var(--bg);
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: var(--font-size-md);
@@ -33,7 +33,9 @@ h3 {
   margin-top: 0;
   font-family: var(--font-heading);
   line-height: var(--line-height-tight);
-  letter-spacing: -0.01em;
+  letter-spacing: -.035em;
+  font-weight: normal;
+  overflow-wrap: anywhere;
 }
 
 p {
@@ -69,9 +71,9 @@ select:focus {
 
 button {
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  padding: 10px 14px;
-  background: var(--text-primary);
+  border-radius: var(--radius-pill);
+  padding: 10px 18px;
+  background: var(--accent);
   color: #ffffff;
   font-weight: 600;
   cursor: pointer;
@@ -80,7 +82,7 @@ button {
 }
 
 button:hover {
-  background: #251e16;
+  background: var(--accent-strong);
 }
 
 button:disabled {
@@ -99,12 +101,30 @@ button.secondary:hover {
 }
 
 .card {
-  background: color-mix(in srgb, var(--surface) 94%, #fff 6%);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-  box-shadow: 0 1px 0 rgba(117, 83, 31, 0.06);
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--text-primary);
 }
+
+.eyebrow {
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font: bold .75rem/1.4 "Courier New", monospace;
+}
+
+body::before {
+  content: "";
+  display: block;
+  height: 14px;
+  --check: color-mix(in srgb, var(--accent) 52%, transparent);
+  background: repeating-linear-gradient(90deg, var(--check) 0 7px, transparent 7px 14px),
+    linear-gradient(var(--check) 50%, transparent 50%);
+  background-blend-mode: multiply;
+}
+
+input[type=checkbox] { accent-color: var(--accent); }
+:where(form, section, article, div, label, input, select, textarea) { min-width: 0; }
+[hidden] { display: none !important; }
 
 .muted {
   color: var(--text-secondary);
@@ -122,7 +142,7 @@ button.secondary:hover {
 
 .tag {
   background: var(--accent-soft);
-  color: #855d1f;
+  color: var(--accent-strong);
   border-radius: var(--radius-pill);
   padding: 3px 10px;
   font-size: var(--font-size-sm);

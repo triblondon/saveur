@@ -1,12 +1,1 @@
-.badge {
-  width: 32px;
-  height: 32px;
-  border: 1px solid #dbcaa4;
-  border-radius: var(--radius-pill);
-  background: #f6ebcf;
-  color: #8f6a1b;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 1px 4px rgba(60, 40, 12, 0.16);
-}
+.badge { display: inline-flex; color: var(--accent); }

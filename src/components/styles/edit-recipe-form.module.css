@@ -32,15 +32,15 @@
 
 .sectionTitle {
   margin: 0;
-  font-size: var(--font-size-md);
-  font-weight: 600;
+  font: italic 1.75rem var(--font-heading);
   color: var(--text-primary);
 }
 
 .itemCard {
   margin-bottom: 0;
   position: relative;
-  padding-top: 30px;
+  padding: 34px 14px 16px;
+  border-top: 1px solid var(--border-subtle);
   display: grid;
   gap: var(--space-3);
   background: color-mix(in srgb, var(--surface-muted) 52%, var(--surface) 48%);

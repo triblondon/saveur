@@ -1,9 +1,11 @@
+/** Signed-in navigation, recipe search and account menu. */
+
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { mdiAccountCircleOutline } from "@mdi/js";
+import { mdiMagnify } from "@mdi/js";
 import { HeaderWakeLockIndicator } from "@/components/HeaderWakeLockIndicator";
 import { AppLogo } from "@/components/AppLogo";
 import styles from "@/app/styles/layout.module.css";
@@ -28,14 +30,6 @@ const MENU_LINKS = [
   { href: "/new", label: "New recipe" }
 ] as const;
 
-function UserIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path fill="currentColor" d={mdiAccountCircleOutline} />
-    </svg>
-  );
-}
-
 function initials(name: string): string {
   const parts = name
     .trim()
@@ -49,6 +43,9 @@ function initials(name: string): string {
 export function SiteHeader({ user }: SiteHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const params = useSearchParams();
+  const isRecipe = /^\/recipes\/[^/]+$/.test(pathname);
+  const searchLabel = isRecipe ? "Find in recipe" : "Search recipes";
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -90,12 +87,12 @@ export function SiteHeader({ user }: SiteHeaderProps) {
   }
 
   return (
-    <header className={styles.siteHeader}>
+    <header id="site-header" className={styles.siteHeader}>
       <div className={styles.headerInner}>
         <div className={styles.topRow}>
           <h1 className={styles.brand}>
             <Link href="/" className={styles.brandLink}>
-              <AppLogo iconSize={26} />
+              <AppLogo />
             </Link>
           </h1>
 
@@ -107,20 +104,45 @@ export function SiteHeader({ user }: SiteHeaderProps) {
             ))}
           </nav>
 
+          <form
+            role="search"
+            className={styles.search}
+            action={pathname === "/" ? "/" : "/recipes"}
+            onSubmit={isRecipe ? event => event.preventDefault() : undefined}
+          >
+            <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d={mdiMagnify} />
+            </svg>
+            <input
+              key={isRecipe ? pathname : pathname + params.toString()}
+              type="search"
+              name="q"
+              aria-label={searchLabel}
+              placeholder={searchLabel}
+              value={isRecipe ? params.get("find") ?? "" : undefined}
+              defaultValue={isRecipe ? undefined : params.get("q") ?? ""}
+              onChange={event => {
+                if (!isRecipe) return;
+                const url = new URL(window.location.href);
+                const value = event.target.value;
+                if (value) url.searchParams.set("find", value);
+                else url.searchParams.delete("find");
+                window.history.replaceState(null, "", url);
+              }}
+            />
+          </form>
           <div className={styles.headerRight}>
             <HeaderWakeLockIndicator />
             <div className={styles.userMenuWrap} ref={menuRef}>
               <button
                 type="button"
                 className={styles.userBadgeButton}
+                aria-label="Account menu"
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
                 onClick={() => setMenuOpen((previous) => !previous)}
               >
-                <span className={styles.userBadgeIcon}>
-                  <UserIcon />
-                </span>
-                <span className={styles.userBadgeInitials}>{userInitials}</span>
+                {userInitials}
               </button>
 
               {menuOpen ? (

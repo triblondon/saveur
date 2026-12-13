@@ -1,7 +1,6 @@
 import Link from "next/link";
-import Image from "next/image";
+import { RecipeGrid } from "@/components/RecipeGrid";
 import { redirect } from "next/navigation";
-import { HeroImagePlaceholder } from "@/components/HeroImagePlaceholder";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { listRecipeSummariesForUser } from "@/lib/store";
 import styles from "@/app/styles/home.module.css";
@@ -22,60 +21,10 @@ export default async function RecipesPage({ searchParams }: RecipesPageProps) {
 
   return (
     <section className={styles.page}>
-      <form className={styles.searchCard} action="/recipes" method="GET">
-        <div className={styles.searchRow}>
-          <div className={styles.searchInputWrap}>
-            <input
-              className={styles.searchInput}
-              id="q"
-              name="q"
-              placeholder="Search your recipes"
-              aria-label="Search your recipes"
-              defaultValue={query}
-            />
-            {query ? (
-              <Link className={styles.clearIcon} href="/recipes" aria-label="Clear search">
-                ×
-              </Link>
-            ) : null}
-          </div>
-          <button className={styles.searchButton} type="submit">
-            Search
-          </button>
-        </div>
-      </form>
-
-      {recipes.length === 0 ? (
-        <p className={`muted ${styles.empty}`}>No recipes found yet.</p>
-      ) : (
-        <div className={styles.recipeList}>
-          {recipes.map((recipe) => (
-            <article className={`card ${styles.recipeCard}`} key={recipe.id}>
-              <Link className={styles.heroLink} href={`/recipes/${recipe.id}`}>
-                {recipe.heroPhotoUrl ? (
-                  <Image
-                    className={styles.heroImage}
-                    src={recipe.heroPhotoUrl}
-                    alt={recipe.title}
-                    width={1200}
-                    height={680}
-                  />
-                ) : (
-                  <HeroImagePlaceholder className={styles.heroPlaceholder} />
-                )}
-                <span className={styles.durationBadge}>
-                  {recipe.timeRequiredMinutes ? `${recipe.timeRequiredMinutes} min` : "Time unknown"}
-                </span>
-              </Link>
-              <h2 className={styles.recipeTitle}>
-                <Link className={styles.recipeTitleLink} href={`/recipes/${recipe.id}`}>
-                  {recipe.title}
-                </Link>
-              </h2>
-            </article>
-          ))}
-        </div>
-      )}
+      <h2>
+        {query ? <>Results for “{query}” <Link className="eyebrow" href="/recipes">Clear ×</Link></> : "Recipes"}
+      </h2>
+      {recipes.length ? <RecipeGrid recipes={recipes} /> : <p>No recipes found.</p>}
     </section>
   );
 }

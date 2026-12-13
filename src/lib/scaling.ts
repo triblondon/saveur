@@ -14,7 +14,7 @@ export function scaleValue(
 }
 
 /** Format a quantity for use before an ingredient name. */
-function getInlineQuantity(ingredient: Ingredient, base: number | null, servings: number) {
+export function getIngredientQuantity(ingredient: Ingredient, base: number | null, servings: number) {
   const { quantityValue, quantityText, unit, isWholeItem } = ingredient;
   if (quantityValue === null) {
     return quantityText && /^\d/.test(quantityText) ? quantityText : "";
@@ -30,7 +30,7 @@ function getInlineQuantity(ingredient: Ingredient, base: number | null, servings
 /** Show each amount at first use, working through prep before cooking. */
 export function getRecipeInstructions(recipe: BaseRecipe, servings: number) {
   const remaining = new Map(recipe.ingredients.map(ingredient => {
-    const amount = getInlineQuantity(ingredient, recipe.servingCount, servings);
+    const amount = getIngredientQuantity(ingredient, recipe.servingCount, servings);
     const changesCount = ingredient.unit === "UNIT" && amount !== String(ingredient.quantityValue);
     return [ingredient.name.toLowerCase(), { amount, changesCount }];
   }));

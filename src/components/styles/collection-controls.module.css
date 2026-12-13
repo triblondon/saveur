@@ -17,7 +17,7 @@
 
 .heading {
   margin: 0;
-  font-size: 1.1rem;
+  font: italic 1.65rem var(--font-heading);
 }
 
 .row {

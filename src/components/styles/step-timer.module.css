@@ -1,86 +1,43 @@
-.timerShell {
+/* Adjacent hit targets with the icons aligned towards each other. */
+
+.timer, .timer button {
   display: inline-flex;
   align-items: center;
-  background: #f1ebdf;
-  color: #30291f;
-  border-radius: 10px;
-  border: 1px solid #d7cbb6;
-  overflow: hidden;
-  transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease;
+  justify-content: center;
+  flex: none;
 }
 
-.timerShellIdleHover {
-  background: #efe8da;
-  border-color: #cab79a;
-}
-
-.timerShellRunning {
-  background: #c73538;
-  border-color: #9f2528;
-  color: #fff7f7;
-}
-
-.timerShellRunningHover {
-  background: #b92f32;
-  border-color: #8f2124;
-}
-
-.timerControls {
-  display: inline-flex;
-  width: 0;
-  opacity: 0;
-  overflow: hidden;
-  transition: width 140ms ease, opacity var(--duration-fast) ease;
-  pointer-events: none;
-}
-
-.timerControlsVisible {
-  width: 58px;
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.timerControlButton {
-  width: 29px;
-  height: 29px;
-  border: 0;
-  border-right: 1px solid rgba(0, 0, 0, 0.18);
-  background: transparent;
-  color: inherit;
+.timer button {
+  width: 30px;
+  height: 38px;
   padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.timerControlButton:hover {
-  background: color-mix(in srgb, currentColor 14%, transparent);
-  color: inherit;
-}
-
-.timerControlButton:focus-visible {
-  outline: 2px solid rgba(202, 183, 154, 0.9);
-  outline-offset: -2px;
-}
-
-.timerMainButton {
-  border: 0;
   background: transparent;
-  color: inherit;
-  padding: 4px 8px;
-  font-size: 0.8rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 88px;
+  color: var(--accent);
+}
+
+.timer button:hover { background: var(--surface-muted); }
+.timer button:nth-child(2) { padding-left: 6px; }
+.timer button:nth-child(3) { padding-right: 6px; }
+
+.timer .pill {
   width: auto;
-  text-align: center;
-  cursor: pointer;
+  height: 34px;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid var(--accent);
+  font-size: .875rem;
   font-variant-numeric: tabular-nums;
 }
 
-.timerMainButton:hover {
-  background: rgba(255, 255, 255, 0.3);
+.pill:disabled { opacity: 1; cursor: default; }
+.timer .pill[data-running=true] { color: white; background: var(--accent); }
+
+@media (pointer: coarse) {
+  .timer button { width: 36px; height: 44px; }
+  .timer .pill { height: 40px; }
+}
+
+@media (max-width: 420px) {
+  .pill:disabled svg { display: none; }
+  .timer .pill { padding-inline: 7px; }
 }

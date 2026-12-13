@@ -2,10 +2,10 @@
 
 "use client";
 
-import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { Recipe } from "@/lib/types";
-import { getRecipeInstructions, scaleValue } from "@/lib/scaling";
+import { getRecipeInstructions, getIngredientQuantity } from "@/lib/scaling";
 import {
   clearShoppingChecklist,
   loadShoppingChecklist,
@@ -13,7 +13,6 @@ import {
 } from "@/lib/shopping-checklist";
 import { RecipeHeaderCard } from "@/components/recipe-view/RecipeHeaderCard";
 import { IngredientsCard } from "@/components/recipe-view/IngredientsCard";
-import { PrepTasksCard } from "@/components/recipe-view/PrepTasksCard";
 import { CookStepsSection } from "@/components/recipe-view/CookStepsSection";
 import { RecipeActionsCard } from "@/components/recipe-view/RecipeActionsCard";
 import styles from "@/components/styles/recipe-view.module.css";
@@ -34,6 +33,7 @@ interface RecipeViewProps {
 
 /** Render the recipe at the selected serving count. */
 export function RecipeView({ recipe, latestImportWarnings, collection, canEdit }: RecipeViewProps) {
+  const query = useSearchParams().get("find")?.trim().toLowerCase() ?? "";
   const [servings, setServings] = useState<number>(recipe.servingCount ?? 2);
   const [checkedIngredientKeys, setCheckedIngredientKeys] = useState<string[]>([]);
   const { prepTasks, cookSteps } = useMemo(
@@ -50,28 +50,7 @@ export function RecipeView({ recipe, latestImportWarnings, collection, canEdit }
       recipe.ingredients.map((ingredient, index) => ({
         ingredient,
         checkKey: ingredientCheckKeys[index],
-        quantity: (() => {
-          if (
-            ingredient.quantityValue !== null &&
-            recipe.servingCount &&
-            recipe.servingCount > 0
-          ) {
-            const scaled = scaleValue(
-              ingredient.quantityValue,
-              recipe.servingCount,
-              servings,
-              ingredient.isWholeItem
-            );
-            const unit = ingredient.unit ? ingredient.unit.toLowerCase() : "";
-            return unit ? `${scaled} ${unit}` : `${scaled}`;
-          }
-
-          if (ingredient.quantityText) {
-            return ingredient.quantityText;
-          }
-
-          return "—";
-        })()
+        quantity: getIngredientQuantity(ingredient, recipe.servingCount, servings) || ingredient.quantityText || "—"
       })),
     [ingredientCheckKeys, recipe.ingredients, recipe.servingCount, servings]
   );
@@ -114,28 +93,9 @@ export function RecipeView({ recipe, latestImportWarnings, collection, canEdit }
     clearShoppingChecklist(recipe.id);
   }
 
-  const mainIngredients = useMemo(
-    () => ingredientsWithQuantity.filter(({ ingredient }) => !ingredient.isPantryItem),
-    [ingredientsWithQuantity]
-  );
-
-  const pantryIngredients = useMemo(
-    () => ingredientsWithQuantity.filter(({ ingredient }) => ingredient.isPantryItem),
-    [ingredientsWithQuantity]
-  );
-
-  const servingsOptions = useMemo(() => {
-    const values = new Set<number>();
-    for (let value = 1; value <= 10; value += 1) {
-      values.add(value);
-    }
-    values.add(servings);
-    if (recipe.servingCount && recipe.servingCount > 0) {
-      values.add(recipe.servingCount);
-    }
-
-    return Array.from(values).sort((left, right) => left - right);
-  }, [recipe.servingCount, servings]);
+  const filtered = ingredientsWithQuantity.filter(({ ingredient }) => ingredient.name.toLowerCase().includes(query));
+  const mainIngredients = filtered.filter(({ ingredient }) => !ingredient.isPantryItem);
+  const pantryIngredients = filtered.filter(({ ingredient }) => ingredient.isPantryItem);
 
   const sourceLabel = useMemo(() => {
     if (recipe.sourceType !== "URL") {
@@ -171,33 +131,31 @@ export function RecipeView({ recipe, latestImportWarnings, collection, canEdit }
 
   return (
     <section className={styles.section}>
-      {collection ? (
-        <p className={`muted ${styles.collectionLabel}`}>
-          Collection: <Link href={`/collections/${collection.id}`}>{collection.name}</Link>
-        </p>
-      ) : null}
       <RecipeHeaderCard
         recipe={recipe}
+        collection={collection}
         sourceLabel={sourceLabel}
         createdLabel={createdLabel}
       />
-
-      <IngredientsCard
-        mainIngredients={mainIngredients}
-        pantryIngredients={pantryIngredients}
-        servings={servings}
-        servingsOptions={servingsOptions}
-        onServingsChange={setServings}
-        checkedIngredientKeys={checkedIngredientSet}
-        onToggleIngredient={onToggleIngredient}
-        showShoppingNote={hasCheckedIngredients}
-        onClearShoppingChecks={onClearShoppingChecks}
-      />
-
-      <PrepTasksCard prepTasks={prepTasks} />
-
-      <CookStepsSection cookSteps={cookSteps} />
-
+      <div className={styles.work}>
+        <IngredientsCard
+          mainIngredients={mainIngredients}
+          pantryIngredients={pantryIngredients}
+          servings={servings}
+          maxServings={Math.max(10, recipe.servingCount ?? 0)}
+          onServingsChange={setServings}
+          checkedIngredientKeys={checkedIngredientSet}
+          onToggleIngredient={onToggleIngredient}
+          showShoppingNote={hasCheckedIngredients}
+          onClearShoppingChecks={onClearShoppingChecks}
+        />
+        <CookStepsSection
+          prepTasks={prepTasks}
+          cookSteps={cookSteps}
+          ingredients={recipe.ingredients}
+          query={query}
+        />
+      </div>
       <RecipeActionsCard
         recipe={{
           id: recipe.id,
