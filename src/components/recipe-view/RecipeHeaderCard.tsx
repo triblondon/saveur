@@ -26,7 +26,7 @@ export function RecipeHeaderCard({ recipe, collection, sourceLabel, createdLabel
         <div className={styles.meta}>
           <RecipeTime recipe={recipe} showServings={false} />
           {recipe.sourceType === "URL" && recipe.sourceRef.trim() ? (
-            <a href={recipe.sourceRef.trim()} target="_blank" rel="noopener noreferrer">{sourceLabel} ↗</a>
+            <a href={recipe.sourceRef.trim()} target="_blank" rel="noopener noreferrer">{sourceLabel}</a>
           ) : sourceLabel}
           <time dateTime={recipe.createdAt}>{createdLabel}</time>
         </div>

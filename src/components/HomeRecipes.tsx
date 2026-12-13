@@ -55,10 +55,11 @@ export function HomeRecipes({ groups, choices, initialDay }: HomeRecipesProps) {
           </Link>
           <div>
             <span className="eyebrow">✳　Tonight’s pick</span>
-            <h2 aria-live="polite">{featured.title}</h2>
-            <RecipeTime recipe={featured} />
+            <h2 aria-live="polite">
+              <Link href={`/recipes/${featured.id}`}>{featured.title}</Link>
+            </h2>
             <div className={styles.actions}>
-              <Link className={styles.cta} href={`/recipes/${featured.id}`}>View recipe ↗</Link>
+              <RecipeTime recipe={featured} />
               {choices.length > 1 && (
                 <button
                   className={styles.shuffle}
@@ -80,7 +81,7 @@ export function HomeRecipes({ groups, choices, initialDay }: HomeRecipesProps) {
             <h2><Link href={`/collections/${collection.id}`}>{collection.name}</Link></h2>
             <Link className="eyebrow" href={`/collections/${collection.id}`}>
               {collection.role === "OWNER" ? "" : collection.role === "COLLABORATOR" ? "Collaborator · " : "Viewer · "}
-              {collection.recipeCount} {collection.recipeCount === 1 ? "recipe" : "recipes"} ↗
+              {collection.recipeCount} {collection.recipeCount === 1 ? "recipe" : "recipes"}
             </Link>
           </div>
           <RecipeGrid recipes={recipes.filter(recipe => recipe.id !== featured?.id)} />

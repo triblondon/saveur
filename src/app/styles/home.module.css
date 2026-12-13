@@ -47,7 +47,6 @@ div.photo { display: flex; }
   gap: 10px;
 }
 .time { justify-content: start; font-size: .875rem; gap: 6px; }
-.actions { margin-top: 24px; }
 .shuffle {
   display: grid;
   place-items: center;
@@ -61,7 +60,7 @@ div.photo { display: flex; }
 .shuffle:hover { background: var(--surface-muted); }
 .collectionHeader { border-top: 1px solid; padding: 12px 0 16px; }
 .collectionHeader h2 { font: italic 1.8rem var(--font-heading); }
-.collectionHeader h2 a, .tile { color: inherit; }
+.page h2 a, .tile { color: inherit; }
 .recipeList { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 28px 2vw; }
 .tile:hover { text-decoration: none; color: var(--accent); }
 .tile h3 { font-size: clamp(1.3rem, 2.2vw, 1.6rem); margin: 10px 0 8px; line-height: 1.1; }
@@ -69,7 +68,6 @@ div.photo { display: flex; }
 @media (max-width: 700px) {
   .feature { grid-template-columns: 1fr; gap: 16px; }
   .feature .photo { height: 50vw; }
-  .actions { margin-top: 14px; }
   .recipeList { grid-template-columns: 1fr; gap: 16px; }
   .tile { display: grid; grid-template-columns: 30% 1fr; gap: 14px; align-items: center; }
   .tile .photo { aspect-ratio: 1.2; }

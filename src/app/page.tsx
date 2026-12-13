@@ -44,7 +44,7 @@ export default async function Home({ searchParams }: HomeProps) {
   return (
     <section className={styles.page}>
       {!groups.some(group => group.recipes.length) ? (
-        <p>No recipes yet. <Link href="/collections">View collections ↗</Link></p>
+        <p>No recipes yet. <Link href="/collections">View collections</Link></p>
       ) : (
         <HomeRecipes
           key={day}
