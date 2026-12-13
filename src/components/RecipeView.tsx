@@ -1,9 +1,11 @@
+/** Recipe reader with serving controls, shopping checklist and cooking timers. */
+
 "use client";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Recipe } from "@/lib/types";
-import { scaleValue } from "@/lib/scaling";
+import { getRecipeInstructions, scaleValue } from "@/lib/scaling";
 import {
   clearShoppingChecklist,
   loadShoppingChecklist,
@@ -30,9 +32,14 @@ interface RecipeViewProps {
   canEdit: boolean;
 }
 
+/** Render the recipe at the selected serving count. */
 export function RecipeView({ recipe, latestImportWarnings, collection, canEdit }: RecipeViewProps) {
   const [servings, setServings] = useState<number>(recipe.servingCount ?? 2);
   const [checkedIngredientKeys, setCheckedIngredientKeys] = useState<string[]>([]);
+  const { prepTasks, cookSteps } = useMemo(
+    () => getRecipeInstructions(recipe, servings),
+    [recipe, servings]
+  );
   const ingredientCheckKeys = useMemo(
     () => recipe.ingredients.map((ingredient, index) => `${index}:${ingredient.name.trim().toLowerCase()}`),
     [recipe.ingredients]
@@ -187,9 +194,9 @@ export function RecipeView({ recipe, latestImportWarnings, collection, canEdit }
         onClearShoppingChecks={onClearShoppingChecks}
       />
 
-      <PrepTasksCard prepTasks={recipe.prepTasks} />
+      <PrepTasksCard prepTasks={prepTasks} />
 
-      <CookStepsSection cookSteps={recipe.cookSteps} />
+      <CookStepsSection cookSteps={cookSteps} />
 
       <RecipeActionsCard
         recipe={{

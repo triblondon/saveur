@@ -159,30 +159,35 @@ export interface components {
             /** @description True for commonly assumed pantry staples (for example salt, pepper, oil, water) that can be assumed available in most kitchens. */
             isPantryItem: boolean;
         };
-        /** @description A single prep task, which uses one or more raw ingredients and should produce one single prepared ingredient. */
+        /** @description One prepared ingredient per addition. Combine all compatible ingredients used together, even when they require different preparation. Keep separate additions apart. */
         PrepTaskData: {
             /**
-             * @description Name of the resulting prepared ingredient name.  Must not conflict with any raw ingredient names (IngredientData.name).
+             * @description Name of the resulting prepared ingredient name.  Must not conflict with any raw ingredient names (IngredientData.name).  Where possible use a concise name that captures the key transformation ('diced tomatoes') or intended purpose of the prepared ingredient ('marinade').  This name should be used in the sourceIngredients list of cook steps to refer to this prepared ingredient.  Max 30 chars.
              * @example Spice mix
              * @example Stock
              * @example Soup base
-             * @example Peeled eggs
+             * @example Marinade
              * @example Chopped onion
              * @example Prepared vegetables
+             * @example Sauce
+             * @example Carrot mixture
              */
             preparationName: string;
             /** @description List of ingredient names used in this prep step.  Must match ingredient names from the ingredient list (IngredientData.name). */
             sourceIngredients: string[];
             /**
-             * @description Detailed instructions for the prep task. Include all processing details and ingredient names.  Supports markdown.  Put raw ingredient names in **bold**.
+             * @description Describe how to prepare the whole group. Use **bold** for each ingredient name including pantry items. The app supplies quantities for whole amounts.
              * @example Combine the **curry powder** and **turmeric** in a small bowl
+             * @example Mix the **lemongrass** and **lime leaf** paste, **gluten free soy sauce**, **honey**, and **dried chilli flakes** together to make the marinade
+             * @example Chop the **onion** and **tomatoes** and combine with a pinch of salt to make the base for the sauce
+             * @example Wash and chop the **cilantro** and **mint** to make the herb garnish
              */
             detail: string | null;
         };
-        /** @description Ordered, heat/time-sensitive cooking step that cannot be done ahead of time. */
+        /** @description One cooking stage. Combine consecutive actions leading to the same outcome. Keep independent timers separate. */
         CookStepData: {
             /**
-             * @description Terse description of the cooking step, ideally starting with a verb. Focus on one primary action, even if multiple things are happening in the step, and put details in the detail field.  For example, say "Add spices" instead of "Add spices and cook".
+             * @description Short verb-led title naming the outcome. Put ingredients and individual actions in detail. Use a complete phrase within the length limit.
              * @example Fry the onion
              * @example Bake fish
              * @example Add sauce and simmer
@@ -192,7 +197,7 @@ export interface components {
              */
             instruction: string;
             /**
-             * @description Detailed cooking instructions, including sequencing and timing details.  Include all relevant ingredient names.  Supports markdown.  Put ingredient names (both raw and prepared) in **bold** (don't bold names of pantry items)
+             * @description Describe actions, timing, temperature and doneness. Use **bold** for each raw or prepared ingredient name including pantry items. The app supplies quantities for whole amounts.
              * @example Add the **diced tomato** with a pinch of salt and sugar and cook for 3-4 min or until the tomatoes have broken down
              */
             detail: string | null;
@@ -260,9 +265,9 @@ export interface components {
         BaseRecipe: components["schemas"]["RecipeMetaData"] & {
             /** @description Complete raw ingredient list with normalized fields. */
             ingredients: components["schemas"]["IngredientData"][];
-            /** @description Tasks to maximize mise en place, creating prepared ingredients that may be referenced in cook steps. Chopping, slicing, washing, spice mixes, stocks, and non-heat-sensitive combinations are prep tasks. */
+            /** @description Group advance preparation by when ingredients are added during cooking. */
             prepTasks: components["schemas"]["PrepTaskData"][];
-            /** @description Ordered heat/time-sensitive cooking steps that cannot be done ahead of time. */
+            /** @description Fewest practical cooking stages respecting dependencies and independent timers. */
             cookSteps: components["schemas"]["CookStepData"][];
         };
         /** @description A complete recipe including all system-generated fields. */

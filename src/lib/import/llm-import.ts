@@ -1,3 +1,5 @@
+/** URL recipe importer using page content and the recipe schema. */
+
 import { getOpenApiDereferencedSchema } from "@/lib/openapi";
 import { parseDurationSeconds } from "@/lib/parse/duration";
 import { normalizeParsedRecipeDraft } from "@/lib/recipe-domain";
@@ -5,7 +7,7 @@ import type { ImportDraft } from "@/lib/types";
 import { validateImportDraft } from "@/lib/validation";
 import type { ParsedRecipeDraft } from "@/lib/import/types";
 
-const MODEL_DEFAULT = "gpt-4.1";
+const MODEL_DEFAULT = "gpt-6.2-sol";
 const OPENAI_MAX_ATTEMPTS = 3;
 const OPENAI_BASE_BACKOFF_MS = 500;
 const LLM_IMPORT_SCHEMA = getOpenApiDereferencedSchema("RecipeFromLlmImport");
@@ -186,11 +188,16 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** Request a recipe matching the import schema. */
 async function requestOpenAiImport(
   apiKey: string,
   model: string,
   prompt: string
 ): Promise<unknown> {
+  // Older model overrides use the preview search tool and temperature control.
+  const modelOptions = model.startsWith("gpt-6")
+    ? { reasoning: { effort: "low" }, tools: [{ type: "web_search" }] }
+    : { temperature: 0.1, tools: [{ type: "web_search_preview" }] };
   let lastError: Error | null = null;
 
   for (let attempt = 1; attempt <= OPENAI_MAX_ATTEMPTS; attempt += 1) {
@@ -203,15 +210,14 @@ async function requestOpenAiImport(
         },
         body: JSON.stringify({
           model,
-          temperature: 0.1,
+          ...modelOptions,
           max_output_tokens: 4_000,
-          tools: [{ type: "web_search_preview" }],
           tool_choice: "auto",
           input: [
             {
               role: "system",
               content:
-                "You are a precise recipe extraction engine. Return only valid JSON matching the required schema. Never invent ingredients. Preserve original step order in cooking steps."
+                "Rewrite recipes for a home cook who prepares everything possible in advance. Follow the culinary sequence, dependencies, times and temperatures. Ignore source step numbers and paragraph boundaries. Never invent ingredients. Return JSON matching the schema."
             },
             {
               role: "user",
@@ -266,6 +272,7 @@ interface ExtractRecipeDraftResult {
   model: string;
 }
 
+/** Build a cooking plan from the source and validate the returned recipe. */
 export async function extractRecipeDraftWithLlm(
   params: ExtractRecipeDraftParams
 ): Promise<ExtractRecipeDraftResult> {
@@ -282,11 +289,11 @@ export async function extractRecipeDraftWithLlm(
   const prompt = [
     `Review the recipe at ${params.url}.`,
     "",
-    "Rewrite this recipe, identifying key metadata and organising the main content as:",
-    "",
-    "1. Ingredients: Identify all listed ingredients, quantities, and units. Convert to one allowed unit enum value when possible. Mark pantry staples with isPantryItem=true.",
-    "2. Prep tasks: A list of tasks that can be done to process/combine raw ingredients into as few as possible 'prepared ingredients'. First, scan the whole recipe to identify ingredients that end up added to a pot/pan at the same time (look for expressions like 'add the garlic, ginger and soy sauce' or 'crumble in a stock cube with the boiled water'), and in each case aim to prepare and combine those into a single prepared ingredient in a prep task.  Prep tasks must avoid sequencing, timing, or cooking.  Don't include things in the same prep step if they don't get used in the recipe at the same moment.  Making salads, chopping and mixing veg, making stocks or spice mixes are good candidates for prep tasks.  At the end of the prep tasks the chef should have a set of bowls of of prepared ingredients ready to be added in the cooking steps.  Anything that is added to the pot or pan at the same time should be prepped together in the same prep task when possible.  A mini chopper machine is often used if ingredients like shallots, garlic, ginger or herbs need to be chopped and added together in the same cook step.",
-    "3. Cooking steps: Ordered heat/time-sensitive steps that can't be done ahead of time, using raw ingredients and the specific 'prepared ingredients' prepped in the prep tasks.",
+    "Read the whole method before writing. Capture ingredients and quantities from both the list and method, including measured water. Mark pantry staples and normalise units.",
+    "Plan cooking first. Use the fewest practical steps. Combine consecutive actions until the cook must wait, check a change in the food or start an independent timed activity. Keep parallel activities and their timers separate. Give each step a short title describing its outcome.",
+    "Work backwards from each addition to the pan or dish. Group ingredients added at the same moment, then decide how to prepare each group. Chop, measure and combine into one bowl per addition wherever practical, even across different techniques such as chopping vegetables and measuring spices.",
+    "Move advance work to prep. Keep cooking and time-sensitive work in cook steps. Leave single ingredients needing no preparation as raw ingredients. Review each cook step and merge preparations added together unless they need to stay separate.",
+    "Use the ingredient or preparation name verbatim in details and sourceIngredients. Bold each mention, including pantry items. The app inserts quantities, so omit them from prose except for partial amounts when an ingredient is divided between uses.",
     "",
     "Use the source URL and extracted page content below. If the HTML is JS-heavy and sparse, use web search to read the page.",
     "",

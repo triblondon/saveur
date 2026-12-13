@@ -39,7 +39,7 @@ The import schema is sourced from `openapi/openapi.yaml` and resolved at runtime
    - `npm install`
 2. Configure env
    - `OPENAI_API_KEY=...`
-   - optional `OPENAI_IMPORT_MODEL=...` (default: `gpt-4.1`)
+   - optional `OPENAI_IMPORT_MODEL=...` (default: `gpt-6.2-sol`)
    - optional `DATABASE_URL=...` (for Postgres mode)
    - optional `BLOB_READ_WRITE_TOKEN=...` (for Vercel Blob in non-local environments)
 3. Run migrations when using Postgres
