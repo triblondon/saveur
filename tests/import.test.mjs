@@ -17,7 +17,8 @@ test("imports require one non-empty source and a collection", () => {
   assert.throws(() => parseImportRequest({ text }), /Validation failed/);
 });
 
-test("only URL imports fetch pages, enable search and store snapshots", async t => {
+// The warning length limit rejected usable recipes before Saveur could save them.
+test("only URL imports use search and snapshots, and long warnings still allow import", async t => {
   const dir = mkdtempSync(join(tmpdir(), "recipe-import-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   t.mock.method(process, "cwd", () => dir);
@@ -28,6 +29,7 @@ test("only URL imports fetch pages, enable search and store snapshots", async t 
   const user = await createUser({ name: "Pat", email: "pat@example.org", passwordHash: "test" });
   const { id: collectionId } = await ensureDefaultCollectionForUser(user.id);
   const prompt = "Use short steps";
+  const warnings = ["No photo", "Missing quantities for " + "toppings, ".repeat(24) + "and butter."];
   const requests = [];
   const fetch = t.mock.method(globalThis, "fetch", async (target, options) => {
     if (target === url) return new Response("<p>Toast</p>", { headers: { "content-type": "text/html" } });
@@ -38,7 +40,7 @@ test("only URL imports fetch pages, enable search and store snapshots", async t 
     return Response.json({ output_text: JSON.stringify({
       title: "Toast", description: null, heroPhotoUrl: null, servingCount: 1, timeRequiredMinutes: 2,
       tags: [], sourceType: body.tools.length ? "URL" : "MANUAL", sourceRef: body.tools.length ? url : "",
-      importPrompt: null, importRunId: null, warnings: [], prepTasks: [],
+      importPrompt: null, importRunId: null, warnings: body.tools.length ? warnings : [], prepTasks: [],
       ingredients: [{ name: "Bread", quantityText: "1", quantityValue: 1, quantityMin: null,
         quantityMax: null, unit: "UNIT", isWholeItem: true, optional: false, isPantryItem: false }],
       cookSteps: [{ instruction: "Toast bread", detail: null, sourceIngredients: ["Bread"], timerSeconds: null }],
@@ -52,7 +54,10 @@ test("only URL imports fetch pages, enable search and store snapshots", async t 
   assert.ok(requests[0].input[1].content.includes(text));
   assert.ok(requests[0].input[1].content.includes(prompt));
 
-  await importRecipe(parseImportRequest({ url, collectionId }), user.id);
+  const result = await importRecipe(parseImportRequest({ url, collectionId }), user.id);
+  assert.equal(result.usable, true);
+  assert.equal(result.status, "PARTIAL");
+  assert.deepEqual(result.warnings, warnings);
   assert.ok(requests[1].tools.length);
   assert.ok(requests[1].input[1].content.includes("<p>Toast</p>"));
   const data = JSON.parse(readFileSync(join(dir, "data/store.json"), "utf8"));
@@ -62,5 +67,6 @@ test("only URL imports fetch pages, enable search and store snapshots", async t 
   assert.equal(pasted.importPrompt, prompt);
   assert.equal(data.importRuns.find(run => run.id === pasted.importRunId).snapshotId, null);
   assert.equal(data.recipes.find(recipe => recipe.sourceType === "URL").sourceRef, url);
+  assert.deepEqual(data.importRuns.find(run => run.id === result.importRunId).warnings, warnings);
   assert.deepEqual(data.sourceSnapshots.map(snapshot => snapshot.sourceUrl), [url]);
 });

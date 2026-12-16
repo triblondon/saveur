@@ -658,7 +658,6 @@ components:
               items:
                 type: string
                 minLength: 1
-                maxLength: 220
                 examples:
                   - Could not determine a hero image URL
               description: Non-fatal caveats discovered while extracting data.
